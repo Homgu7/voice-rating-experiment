@@ -65,21 +65,28 @@
       white-space: pre-line;
     }
 
-    .form-group {
+    .form-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
       margin-bottom: 18px;
     }
 
-    .form-group label {
-      display: block;
-      font-weight: 600;
-      margin-bottom: 6px;
+    .form-group {
+      margin-bottom: 16px;
     }
 
-    .form-group input[type="text"] {
-      width: 100%;
-      max-width: 320px;
+    .form-group label.field-label {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 8px;
+      font-size: 1.02rem;
+    }
+
+    .form-group input[type="number"] {
+      width: 160px;
       padding: 10px 12px;
-      border: 1px solid #cbd5e1;
+      border: 1.5px solid #cbd5e1;
       border-radius: 8px;
       font-size: 1rem;
     }
@@ -150,21 +157,51 @@
       flex-wrap: wrap;
     }
 
-    audio {
-      height: 40px;
-      max-width: 100%;
+    .play-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #0f172a;
+      color: #ffffff;
+      border: none;
+      padding: 10px 18px;
+      font-size: 0.98rem;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    .play-btn:hover:not(:disabled) {
+      background: #334155;
+    }
+
+    .play-btn.playing {
+      background: var(--primary);
+    }
+
+    .play-btn:disabled {
+      background: #cbd5e1;
+      color: #64748b;
+      cursor: not-allowed;
     }
 
     .play-count-badge {
-      font-size: 0.85rem;
-      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #334155;
       background: #f1f5f9;
-      padding: 4px 10px;
+      padding: 6px 12px;
       border-radius: 999px;
     }
 
+    .play-count-badge.limit-reached {
+      color: var(--danger);
+      background: #fee2e2;
+    }
+
     .sub-q {
-      margin-bottom: 16px;
+      margin-bottom: 18px;
     }
 
     .sub-q:last-child {
@@ -217,49 +254,76 @@
     }
 
     .slider-container {
-      padding: 6px 4px 2px;
+      padding: 8px 6px 4px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
     }
 
     .slider-row {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 16px;
+      padding: 4px 8px;
     }
 
     input[type="range"] {
       flex: 1;
       accent-color: var(--primary);
       cursor: pointer;
-      height: 6px;
+      height: 10px;
     }
 
     .slider-val-box {
-      min-width: 64px;
+      min-width: 84px;
       text-align: center;
-      font-weight: 700;
-      font-size: 1.05rem;
-      color: var(--primary);
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
-      padding: 4px 10px;
-      border-radius: 8px;
+      font-weight: 800;
+      font-size: 1.35rem;
+      color: #ffffff;
+      background: var(--primary);
+      border: 2px solid var(--primary-hover);
+      padding: 6px 12px;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
     }
 
     .slider-val-box.untouched {
-      color: var(--muted);
-      background: #f1f5f9;
-      border-color: #cbd5e1;
-      font-weight: 500;
-      font-size: 0.9rem;
+      color: #475569;
+      background: #e2e8f0;
+      border: 2px dashed #94a3b8;
+      font-weight: 700;
+      font-size: 0.95rem;
+      box-shadow: none;
     }
 
     .slider-ticks {
       display: flex;
       justify-content: space-between;
-      font-size: 0.82rem;
+      align-items: flex-start;
+      margin-top: 8px;
+      padding: 0 98px 4px 8px;
+    }
+
+    .tick-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 24px;
+    }
+
+    .tick-num {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.2;
+    }
+
+    .tick-desc {
+      font-size: 0.78rem;
+      font-weight: 600;
       color: var(--muted);
-      margin-top: 6px;
-      padding: 0 2px;
+      white-space: nowrap;
+      margin-top: 2px;
     }
 
     .btn-row {
@@ -307,7 +371,7 @@
 </head>
 <body>
   <div class="container">
-    <!-- ==================== 第 0 頁：指導語頁 ==================== -->
+    <!-- ==================== 第 0 頁：指導語與基本資料頁 ==================== -->
     <section id="intro-page" class="card">
       <h1>語音情緒判斷與吻合度評分測驗</h1>
       <div class="instruction-box" id="instruction-text">
@@ -315,18 +379,40 @@
 
 1. 請在安靜的環境下，戴上耳機並將音量調整至舒適清楚的程度。
 2. 本測驗共有 105 個單字詞音檔，分為 3 頁呈現（每頁 35 題）。
-3. 每題請先點擊播放音檔，並回答以下兩個問題：
+3. <strong>注意：每個音檔最多只能播放 2 次</strong>，請仔細聆聽後再作答。
+4. 每題請回答以下兩個問題：
    (1) 判斷情緒為下列何者？（1.平靜、2.開心、3.驚訝、4.憤怒、5.難過）
    (2) 請問聲音與情緒的吻合度？（請拖動拉桿給分，1 分代表最不吻合，5 分代表最吻合）
-4. 完成每頁所有題目後，請點擊頁面底部的「下一頁」繼續。
+5. 完成每頁所有題目後，請點擊頁面底部的「下一頁」繼續。
+        
       </div>
 
-      <div class="form-group">
-        <label for="participant-id">受測者編號 / 姓名（必填）：</label>
-        <input type="text" id="participant-id" placeholder="請輸入您的編號或姓名" />
+      <div class="form-row">
+        <div class="form-group">
+          <label class="field-label" for="participant-age">年齡（必填）：</label>
+          <input type="number" id="participant-age" min="10" max="100" placeholder="例如：20" />
+        </div>
+
+        <div class="form-group">
+          <label class="field-label">性別（必填）：</label>
+          <div class="radio-group">
+            <div class="radio-option">
+              <input type="radio" id="gender-female" name="participant-gender" value="女" />
+              <label for="gender-female">女</label>
+            </div>
+            <div class="radio-option">
+              <input type="radio" id="gender-male" name="participant-gender" value="男" />
+              <label for="gender-male">男</label>
+            </div>
+            <div class="radio-option">
+              <input type="radio" id="gender-other" name="participant-gender" value="其他" />
+              <label for="gender-other">其他</label>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <div id="intro-error" class="error-banner hidden">請先填寫受測者編號或姓名再開始測驗。</div>
+      <div id="intro-error" class="error-banner hidden">請先完整填寫「年齡」與「性別」再進入下一頁。</div>
 
       <div class="btn-row">
         <button type="button" class="primary-btn" id="start-btn">下一頁</button>
@@ -337,7 +423,7 @@
     <section id="quiz-page" class="hidden">
       <div class="progress-bar-wrap">
         <div class="progress-header">
-          <span id="page-indicator">第 1 / 3 頁（本頁第 1～35 題）</span>
+          <span id="page-indicator">第 1 / 3 頁（第 1～35 題）</span>
           <span id="answered-indicator">本頁已完成：0 / 35 題</span>
         </div>
         <div class="progress-track">
@@ -380,8 +466,10 @@
     // 2. 是否打亂 105 個音檔的呈現順序（true = 隨機打亂；false = 依序 w001 ~ w105）
     const RANDOMIZE_STIMULI = true;
 
-    // 3. 產生 105 個音檔清單（預設對應 audio/w001.wav ~ audio/w105.wav）
-    //    若你的檔名不同，可直接修改這個陣列，例如：[{ id: "angry_01", file: "audio/angry_01.wav" }, ...]
+    // 3. 每題最多可播放次數
+    const MAX_PLAYS = 2;
+
+    // 4. 產生 105 個音檔清單（預設對應 audio/w001.wav ~ audio/w105.wav）
     const STIMULI = Array.from({ length: 105 }, (_, idx) => {
       const num = String(idx + 1).padStart(3, "0");
       return {
@@ -390,11 +478,11 @@
       };
     });
 
-    // 4. 分頁設定：每頁 35 題，共 3 頁
+    // 5. 分頁設定：每頁 35 題，共 3 頁
     const ITEMS_PER_PAGE = 35;
     const TOTAL_PAGES = Math.ceil(STIMULI.length / ITEMS_PER_PAGE);
 
-    // 5. 第一題情緒選項
+    // 6. 第一題情緒選項
     const EMOTION_OPTIONS = [
       { value: "1", label: "1. 平靜" },
       { value: "2", label: "2. 開心" },
@@ -406,10 +494,14 @@
     // =========================================================================
     // 【程式邏輯區】
     // =========================================================================
-    let participantId = "";
+    let participantAge = "";
+    let participantGender = "";
     let currentPage = 0; // 0, 1, 2 對應第 1, 2, 3 頁
     let orderedStimuli = [];
-    // 儲存每題作答狀態：{ [stimulusId]: { order, emotion, rating, ratingTouched, playCount } }
+    let currentAudio = null;
+    let currentPlayingId = null;
+
+    // 儲存每題作答狀態
     const responses = {};
 
     function shuffleArray(arr) {
@@ -423,14 +515,17 @@
 
     // 開始測驗（從指導語頁進入第 1 頁）
     document.getElementById("start-btn").addEventListener("click", () => {
-      const input = document.getElementById("participant-id").value.trim();
+      const ageVal = document.getElementById("participant-age").value.trim();
+      const genderRadio = document.querySelector('input[name="participant-gender"]:checked');
       const err = document.getElementById("intro-error");
-      if (!input) {
+
+      if (!ageVal || Number(ageVal) <= 0 || !genderRadio) {
         err.classList.remove("hidden");
         return;
       }
       err.classList.add("hidden");
-      participantId = input;
+      participantAge = ageVal;
+      participantGender = genderRadio.value;
 
       orderedStimuli = RANDOMIZE_STIMULI ? shuffleArray(STIMULI) : [...STIMULI];
       orderedStimuli.forEach((item, index) => {
@@ -450,8 +545,47 @@
       renderPage(0);
     });
 
+    function stopCurrentAudio() {
+      if (currentAudio) {
+        currentAudio.pause();
+        currentAudio.currentTime = 0;
+        if (currentPlayingId) {
+          updatePlayButtonUI(currentPlayingId, false);
+        }
+        currentAudio = null;
+        currentPlayingId = null;
+      }
+    }
+
+    function updatePlayButtonUI(stimulusId, isPlaying) {
+      const state = responses[stimulusId];
+      const btn = document.getElementById(`play-btn-${stimulusId}`);
+      const badge = document.getElementById(`play-badge-${stimulusId}`);
+      if (!btn || !badge) return;
+
+      const remaining = MAX_PLAYS - state.playCount;
+      badge.textContent = `已播放 ${state.playCount} / ${MAX_PLAYS} 次`;
+
+      if (isPlaying) {
+        btn.textContent = "🔊 播放中...";
+        btn.classList.add("playing");
+        btn.disabled = true;
+      } else {
+        btn.classList.remove("playing");
+        if (remaining <= 0) {
+          btn.textContent = "已達播放上限 (2次)";
+          btn.disabled = true;
+          badge.classList.add("limit-reached");
+        } else {
+          btn.textContent = `▶ 播放音檔（剩餘 ${remaining} 次）`;
+          btn.disabled = false;
+        }
+      }
+    }
+
     // 渲染指定分頁的 35 題
     function renderPage(pageIndex) {
+      stopCurrentAudio();
       currentPage = pageIndex;
       const startIdx = pageIndex * ITEMS_PER_PAGE;
       const endIdx = Math.min(startIdx + ITEMS_PER_PAGE, orderedStimuli.length);
@@ -470,6 +604,7 @@
       pageItems.forEach((item, localIdx) => {
         const globalNum = startIdx + localIdx + 1;
         const state = responses[item.id];
+        const remaining = MAX_PLAYS - state.playCount;
 
         const card = document.createElement("div");
         card.className = "question-card";
@@ -488,17 +623,22 @@
         }).join("");
 
         const sliderInitial = state.ratingTouched ? state.rating : "3";
-        const badgeText = state.ratingTouched ? `${state.rating} 分` : "請滑動";
+        const badgeText = state.ratingTouched ? `${state.rating} 分` : "請拖動";
         const badgeClass = state.ratingTouched ? "slider-val-box" : "slider-val-box untouched";
+        const btnDisabled = remaining <= 0 ? "disabled" : "";
+        const btnLabel = remaining <= 0 ? "已達播放上限 (2次)" : `▶ 播放音檔（剩餘 ${remaining} 次）`;
+        const countBadgeClass = remaining <= 0 ? "play-count-badge limit-reached" : "play-count-badge";
 
         card.innerHTML = `
           <div class="q-title">
             <span>第 ${globalNum} 題</span>
-            <span class="play-count-badge" id="play-badge-${item.id}">已播放 ${state.playCount} 次</span>
+            <span class="${countBadgeClass}" id="play-badge-${item.id}">已播放 ${state.playCount} / ${MAX_PLAYS} 次</span>
           </div>
 
           <div class="audio-row">
-            <audio controls preload="none" src="${item.file}" id="audio-${item.id}"></audio>
+            <button type="button" class="play-btn" id="play-btn-${item.id}" ${btnDisabled}>
+              ${btnLabel}
+            </button>
           </div>
 
           <div class="sub-q">
@@ -523,11 +663,23 @@
                 <div class="${badgeClass}" id="slider-val-${item.id}">${badgeText}</div>
               </div>
               <div class="slider-ticks">
-                <span>1（最不吻合）</span>
-                <span>2</span>
-                <span>3</span>
-                <span>4</span>
-                <span>5（最吻合）</span>
+                <div class="tick-item">
+                  <span class="tick-num">1</span>
+                  <span class="tick-desc">最不吻合</span>
+                </div>
+                <div class="tick-item">
+                  <span class="tick-num">2</span>
+                </div>
+                <div class="tick-item">
+                  <span class="tick-num">3</span>
+                </div>
+                <div class="tick-item">
+                  <span class="tick-num">4</span>
+                </div>
+                <div class="tick-item">
+                  <span class="tick-num">5</span>
+                  <span class="tick-desc">最吻合</span>
+                </div>
               </div>
             </div>
           </div>
@@ -535,16 +687,39 @@
 
         container.appendChild(card);
 
-        // 綁定音檔播放事件（播放時自動暫停其他正在播放的音檔，並累計播放次數）
-        const audioEl = document.getElementById(`audio-${item.id}`);
-        audioEl.addEventListener("play", () => {
-          document.querySelectorAll("audio").forEach((other) => {
-            if (other !== audioEl && !other.paused) {
-              other.pause();
-            }
-          });
+        // 綁定自訂播放按鈕事件（嚴格限制每題最多播放 2 次）
+        const playBtn = document.getElementById(`play-btn-${item.id}`);
+        playBtn.addEventListener("click", () => {
+          if (state.playCount >= MAX_PLAYS) return;
+
+          stopCurrentAudio();
           state.playCount += 1;
-          document.getElementById(`play-badge-${item.id}`).textContent = `已播放 ${state.playCount} 次`;
+
+          const audio = new Audio(item.file);
+          currentAudio = audio;
+          currentPlayingId = item.id;
+          updatePlayButtonUI(item.id, true);
+
+          audio.addEventListener("ended", () => {
+            if (currentPlayingId === item.id) {
+              currentAudio = null;
+              currentPlayingId = null;
+            }
+            updatePlayButtonUI(item.id, false);
+          });
+
+          audio.addEventListener("error", () => {
+            if (currentPlayingId === item.id) {
+              currentAudio = null;
+              currentPlayingId = null;
+            }
+            updatePlayButtonUI(item.id, false);
+            alert(`無法載入音檔：${item.file}，請確認檔案路徑是否正確。`);
+          });
+
+          audio.play().catch(() => {
+            updatePlayButtonUI(item.id, false);
+          });
         });
 
         // 綁定情緒單選事件
@@ -556,7 +731,7 @@
           });
         });
 
-        // 綁定拉桿事件（同時監聽 input 與 change 確保點擊或拖曳都能觸發）
+        // 綁定拉桿事件
         const sliderEl = document.getElementById(`slider-${item.id}`);
         const valBox = document.getElementById(`slider-val-${item.id}`);
         const handleSlider = (e) => {
@@ -626,6 +801,7 @@
 
     // 傳送資料到 Google 試算表
     async function submitAllData() {
+      stopCurrentAudio();
       document.getElementById("quiz-page").classList.add("hidden");
       document.getElementById("end-page").classList.remove("hidden");
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -636,7 +812,8 @@
         const emoObj = EMOTION_OPTIONS.find((o) => o.value === r.emotion);
         return {
           timestamp,
-          participantId,
+          age: participantAge,
+          gender: participantGender,
           trialOrder: r.trialOrder,
           stimulusId: r.stimulusId,
           emotionCode: r.emotion,
@@ -673,7 +850,8 @@
     document.getElementById("download-csv-btn").addEventListener("click", () => {
       const headers = [
         "timestamp",
-        "participantId",
+        "age",
+        "gender",
         "trialOrder",
         "stimulusId",
         "emotionCode",
@@ -689,7 +867,8 @@
         const emoObj = EMOTION_OPTIONS.find((o) => o.value === r.emotion);
         const row = [
           timestamp,
-          `"${participantId.replace(/"/g, '""')}"`,
+          participantAge,
+          `"${participantGender}"`,
           r.trialOrder,
           r.stimulusId,
           r.emotion,
@@ -700,13 +879,14 @@
         lines.push(row.join(","));
       });
 
-      const blob = new Blob(["\uFEFF" + lines.join("\n")], {
+      const blob = new Blob(["﻿" + lines.join("
+")], {
         type: "text/csv;charset=utf-8;"
       });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `rating_${participantId || "result"}.csv`;
+      a.download = `rating_age${participantAge}_${participantGender}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     });

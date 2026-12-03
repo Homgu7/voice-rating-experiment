@@ -65,6 +65,12 @@
       white-space: pre-line;
     }
 
+    .status-note {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
     .form-row {
       display: flex;
       flex-wrap: wrap;
@@ -375,17 +381,19 @@
     <section id="intro-page" class="card">
       <h1>語音情緒判斷與吻合度評分測驗</h1>
       <div class="instruction-box" id="instruction-text">
+【指導語（待填寫）】
 您好！感謝您參與本次語音評分研究。
 
 1. 請在安靜的環境下，戴上耳機並將音量調整至舒適清楚的程度。
-2. 本測驗共有 105 個單字詞音檔，分為 3 頁呈現（每頁 35 題）。
+2. 本測驗共有 7 份語音資料夾（每份 45 個單字詞音檔）；您本次將作答其中 1 份資料夾共 45 題。
 3. <strong>注意：每個音檔最多只能播放 2 次</strong>，請仔細聆聽後再作答。
 4. 每題請回答以下兩個問題：
    (1) 判斷情緒為下列何者？（1.平靜、2.開心、3.驚訝、4.憤怒、5.難過）
    (2) 請問聲音與情緒的吻合度？（請拖動拉桿給分，1 分代表最不吻合，5 分代表最吻合）
-5. 完成每頁所有題目後，請點擊頁面底部的「下一頁」繼續。
-        
+5. 完成所有題目後，請點擊頁面底部的按鈕送出作答。
       </div>
+
+      <p class="status-note" id="assignment-status">正在分配本次測驗題組...</p>
 
       <div class="form-row">
         <div class="form-group">
@@ -419,12 +427,12 @@
       </div>
     </section>
 
-    <!-- ==================== 第 1～3 頁：測驗頁面 ==================== -->
+    <!-- ==================== 測驗頁面 ==================== -->
     <section id="quiz-page" class="hidden">
       <div class="progress-bar-wrap">
         <div class="progress-header">
-          <span id="page-indicator">第 1 / 3 頁（第 1～35 題）</span>
-          <span id="answered-indicator">本頁已完成：0 / 35 題</span>
+          <span id="page-indicator">第 1 / 1 頁（第 1～45 題）</span>
+          <span id="answered-indicator">已完成：0 / 45 題</span>
         </div>
         <div class="progress-track">
           <div class="progress-fill" id="progress-fill"></div>
@@ -438,7 +446,7 @@
       </div>
 
       <div class="btn-row">
-        <button type="button" class="primary-btn" id="next-page-btn">下一頁</button>
+        <button type="button" class="primary-btn" id="next-page-btn">提交全部作答</button>
       </div>
     </section>
 
@@ -448,7 +456,7 @@
       <p id="submit-status">正在傳送您的作答資料，請稍候...</p>
       <div id="fallback-download" class="hidden" style="margin-top: 16px;">
         <p style="color: var(--danger); font-weight: 600;">
-          若網路傳送異常，您可點擊下方按鈕直接下載作答結果 CSV 檔交給研究人員：
+          若未設定雲端試算表網址或網路傳送異常，您可點擊下方按鈕直接下載作答結果 CSV 檔交給研究人員：
         </p>
         <button type="button" class="primary-btn" id="download-csv-btn">下載作答結果 (CSV)</button>
       </div>
@@ -460,27 +468,29 @@
     // 【研究人員設定區】
     // =========================================================================
 
-    // 1. 貼上你的 Google Apps Script 網頁應用程式網址（若尚未設定可先留空）
-    const GOOGLE_SCRIPT_URL = "";
+    // 1. 貼上你的 Google Apps Script 網頁應用程式網址（支援 doGet 平衡分配資料夾、doPost 寫入資料）
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwNd3hPPKLY3Monu8RcNOhpBrvuK_qwCa6KYXjxEjQd-QSqkd-fpJ9idRpu5HySO6fahA/exec";
 
-    // 2. 是否打亂 105 個音檔的呈現順序（true = 隨機打亂；false = 依序 w001 ~ w105）
+    // 2. 7 個音檔資料夾設定（每個資料夾 45 個音檔，預設路徑為 audio/folder1/w001.wav ~ w045.wav）
+    //    若你的資料夾名稱不同，可直接修改下方陣列中的 id 與 dir
+    const FOLDERS = [
+      { id: "folder1", dir: "audio/folder1", count: 45 },
+      { id: "folder2", dir: "audio/folder2", count: 45 },
+      { id: "folder3", dir: "audio/folder3", count: 45 },
+      { id: "folder4", dir: "audio/folder4", count: 45 },
+      { id: "folder5", dir: "audio/folder5", count: 45 },
+      { id: "folder6", dir: "audio/folder6", count: 45 },
+      { id: "folder7", dir: "audio/folder7", count: 45 }
+    ];
+
+    // 3. 是否打亂所選資料夾內 45 個音檔的呈現順序
     const RANDOMIZE_STIMULI = true;
 
-    // 3. 每題最多可播放次數
+    // 4. 每題最多可播放次數
     const MAX_PLAYS = 2;
 
-    // 4. 產生 105 個音檔清單（預設對應 audio/w001.wav ~ audio/w105.wav）
-    const STIMULI = Array.from({ length: 105 }, (_, idx) => {
-      const num = String(idx + 1).padStart(3, "0");
-      return {
-        id: `w${num}`,
-        file: `audio/w${num}.wav`
-      };
-    });
-
-    // 5. 分頁設定：每頁 35 題，共 3 頁
-    const ITEMS_PER_PAGE = 35;
-    const TOTAL_PAGES = Math.ceil(STIMULI.length / ITEMS_PER_PAGE);
+    // 5. 每頁顯示題數（預設 45 題共 1 頁；若想分成多頁可改為例如 15 或 20）
+    const ITEMS_PER_PAGE = 45;
 
     // 6. 第一題情緒選項
     const EMOTION_OPTIONS = [
@@ -496,12 +506,12 @@
     // =========================================================================
     let participantAge = "";
     let participantGender = "";
-    let currentPage = 0; // 0, 1, 2 對應第 1, 2, 3 頁
+    let assignedFolder = null;
+    let totalPages = 1;
+    let currentPage = 0;
     let orderedStimuli = [];
     let currentAudio = null;
     let currentPlayingId = null;
-
-    // 儲存每題作答狀態
     const responses = {};
 
     function shuffleArray(arr) {
@@ -513,8 +523,60 @@
       return copy;
     }
 
-    // 開始測驗（從指導語頁進入第 1 頁）
-    document.getElementById("start-btn").addEventListener("click", () => {
+    function buildStimuliForFolder(folderObj) {
+      return Array.from({ length: folderObj.count }, (_, idx) => {
+        const num = String(idx + 1).padStart(3, "0");
+        return {
+          id: `${folderObj.id}_w${num}`,
+          file: `${folderObj.dir}/w${num}.wav`
+        };
+      });
+    }
+
+    // 透過 Google Apps Script 取得目前各資料夾被評分次數，挑出最少被評分的資料夾（同次數者隨機挑）
+    async function selectBalancedFolder() {
+      // 允許網址帶 ?folder=folder1 方便研究人員手動指定測試
+      const urlParams = new URLSearchParams(window.location.search);
+      const forcedId = urlParams.get("folder");
+      if (forcedId) {
+        const matched = FOLDERS.find((f) => f.id === forcedId);
+        if (matched) return matched;
+      }
+
+      if (!GOOGLE_SCRIPT_URL) {
+        return FOLDERS[Math.floor(Math.random() * FOLDERS.length)];
+      }
+
+      try {
+        const folderIdsParam = encodeURIComponent(FOLDERS.map((f) => f.id).join(","));
+        const res = await fetch(`${GOOGLE_SCRIPT_URL}?action=getCounts&folders=${folderIdsParam}`);
+        const data = await res.json();
+        const countsMap = data && data.counts ? data.counts : {};
+
+        let minCount = Infinity;
+        FOLDERS.forEach((f) => {
+          const c = Number(countsMap[f.id] || 0);
+          if (c < minCount) minCount = c;
+        });
+
+        const candidates = FOLDERS.filter((f) => Number(countsMap[f.id] || 0) === minCount);
+        return candidates[Math.floor(Math.random() * candidates.length)];
+      } catch (err) {
+        return FOLDERS[Math.floor(Math.random() * FOLDERS.length)];
+      }
+    }
+
+    // 網頁載入時即預先分配資料夾，確保每位受測者打開即鎖定 1 份資料夾
+    (async function initAssignment() {
+      const statusEl = document.getElementById("assignment-status");
+      assignedFolder = await selectBalancedFolder();
+      if (statusEl) {
+        statusEl.textContent = "已為您準備本次測驗題組，請填寫下方基本資料後開始。";
+      }
+    })();
+
+    // 開始測驗（從指導語頁進入測驗頁）
+    document.getElementById("start-btn").addEventListener("click", async () => {
       const ageVal = document.getElementById("participant-age").value.trim();
       const genderRadio = document.querySelector('input[name="participant-gender"]:checked');
       const err = document.getElementById("intro-error");
@@ -524,10 +586,18 @@
         return;
       }
       err.classList.add("hidden");
+
+      if (!assignedFolder) {
+        assignedFolder = await selectBalancedFolder();
+      }
+
       participantAge = ageVal;
       participantGender = genderRadio.value;
 
-      orderedStimuli = RANDOMIZE_STIMULI ? shuffleArray(STIMULI) : [...STIMULI];
+      const folderStimuli = buildStimuliForFolder(assignedFolder);
+      orderedStimuli = RANDOMIZE_STIMULI ? shuffleArray(folderStimuli) : folderStimuli;
+      totalPages = Math.max(1, Math.ceil(orderedStimuli.length / ITEMS_PER_PAGE));
+
       orderedStimuli.forEach((item, index) => {
         responses[item.id] = {
           trialOrder: index + 1,
@@ -583,7 +653,7 @@
       }
     }
 
-    // 渲染指定分頁的 35 題
+    // 渲染指定分頁
     function renderPage(pageIndex) {
       stopCurrentAudio();
       currentPage = pageIndex;
@@ -592,10 +662,10 @@
       const pageItems = orderedStimuli.slice(startIdx, endIdx);
 
       document.getElementById("page-indicator").textContent =
-        `第 ${pageIndex + 1} / ${TOTAL_PAGES} 頁（第 ${startIdx + 1}～${endIdx} 題，共 ${orderedStimuli.length} 題）`;
+        `第 ${pageIndex + 1} / ${totalPages} 頁（第 ${startIdx + 1}～${endIdx} 題，共 ${orderedStimuli.length} 題）`;
 
       const nextBtn = document.getElementById("next-page-btn");
-      nextBtn.textContent = pageIndex === TOTAL_PAGES - 1 ? "提交全部作答" : "下一頁";
+      nextBtn.textContent = pageIndex === totalPages - 1 ? "提交全部作答" : "下一頁";
 
       const container = document.getElementById("questions-container");
       container.innerHTML = "";
@@ -610,7 +680,6 @@
         card.className = "question-card";
         card.id = `card-${item.id}`;
 
-        // 情緒選項 HTML
         const radiosHtml = EMOTION_OPTIONS.map((opt) => {
           const checked = state.emotion === opt.value ? "checked" : "";
           const inputId = `emo-${item.id}-${opt.value}`;
@@ -687,7 +756,6 @@
 
         container.appendChild(card);
 
-        // 綁定自訂播放按鈕事件（嚴格限制每題最多播放 2 次）
         const playBtn = document.getElementById(`play-btn-${item.id}`);
         playBtn.addEventListener("click", () => {
           if (state.playCount >= MAX_PLAYS) return;
@@ -714,7 +782,7 @@
               currentPlayingId = null;
             }
             updatePlayButtonUI(item.id, false);
-            alert(`無法載入音檔：${item.file}，請確認檔案路徑是否正確。`);
+            alert(`無法載入音檔：${item.file}，請確認資料夾與檔案路徑是否正確。`);
           });
 
           audio.play().catch(() => {
@@ -722,7 +790,6 @@
           });
         });
 
-        // 綁定情緒單選事件
         card.querySelectorAll(`input[name="emo-${item.id}"]`).forEach((radio) => {
           radio.addEventListener("change", (e) => {
             state.emotion = e.target.value;
@@ -731,7 +798,6 @@
           });
         });
 
-        // 綁定拉桿事件
         const sliderEl = document.getElementById(`slider-${item.id}`);
         const valBox = document.getElementById(`slider-val-${item.id}`);
         const handleSlider = (e) => {
@@ -792,7 +858,7 @@
         return;
       }
 
-      if (currentPage < TOTAL_PAGES - 1) {
+      if (currentPage < totalPages - 1) {
         renderPage(currentPage + 1);
       } else {
         submitAllData();
@@ -807,6 +873,7 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
 
       const timestamp = new Date().toISOString();
+      const folderId = assignedFolder ? assignedFolder.id : "";
       const rows = orderedStimuli.map((item) => {
         const r = responses[item.id];
         const emoObj = EMOTION_OPTIONS.find((o) => o.value === r.emotion);
@@ -814,6 +881,7 @@
           timestamp,
           age: participantAge,
           gender: participantGender,
+          folderId,
           trialOrder: r.trialOrder,
           stimulusId: r.stimulusId,
           emotionCode: r.emotion,
@@ -837,9 +905,9 @@
           method: "POST",
           mode: "no-cors",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ rows })
+          body: JSON.stringify({ folderId, rows })
         });
-        statusEl.textContent = "您的 105 題評分資料已成功送出！現在可以關閉此視窗。";
+        statusEl.textContent = `您的 ${orderedStimuli.length} 題評分資料已成功送出！現在可以關閉此視窗。`;
       } catch (err) {
         statusEl.textContent = "資料傳送時發生網路錯誤。";
         fallbackEl.classList.remove("hidden");
@@ -852,6 +920,7 @@
         "timestamp",
         "age",
         "gender",
+        "folderId",
         "trialOrder",
         "stimulusId",
         "emotionCode",
@@ -860,6 +929,7 @@
         "playCount"
       ];
       const timestamp = new Date().toISOString();
+      const folderId = assignedFolder ? assignedFolder.id : "";
       const lines = [headers.join(",")];
 
       orderedStimuli.forEach((item) => {
@@ -869,6 +939,7 @@
           timestamp,
           participantAge,
           `"${participantGender}"`,
+          folderId,
           r.trialOrder,
           r.stimulusId,
           r.emotion,
@@ -879,13 +950,13 @@
         lines.push(row.join(","));
       });
 
-      const blob = new Blob(["﻿" + lines.join("\n")], {
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], {
         type: "text/csv;charset=utf-8;"
       });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `rating_age${participantAge}_${participantGender}.csv`;
+      a.download = `rating_${folderId}_age${participantAge}_${participantGender}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     });

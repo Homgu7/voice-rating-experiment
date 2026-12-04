@@ -384,7 +384,7 @@
 您好！感謝您參與本次語音評分研究。
 
 1. 請在安靜的環境下，戴上耳機並將音量調整至舒適清楚的程度。
-2. 本測驗共有 7 份語音資料夾（每份 45 個單字詞音檔）；您本次將作答其中 1 份資料夾共 45 題。
+2. 本測驗共 45 題，每份語音內含「平靜、開心、驚訝、憤怒、難過」五種情緒其一，請選擇與主觀感受最契合的選項。
 3. <strong>注意：每個音檔最多只能播放 2 次</strong>，請仔細聆聽後再作答。
 4. 每題請回答以下兩個問題：
    (1) 判斷情緒為下列何者？（1.平靜、2.開心、3.驚訝、4.憤怒、5.難過）
@@ -468,38 +468,108 @@
     // 【研究人員設定區】
     // =========================================================================
 
-    // 1. 貼上你的 Google Apps Script 網頁應用程式網址（支援 doGet 平衡分配資料夾、doPost 寫入資料）
+    // 1. 貼上你的 Google Apps Script 網頁應用程式網址
     const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwNd3hPPKLY3Monu8RcNOhpBrvuK_qwCa6KYXjxEjQd-QSqkd-fpJ9idRpu5HySO6fahA/exec";
 
-    // 2. 7 個音檔資料夾設定（每個資料夾 45 個音檔，預設路徑為 audio/folder1/w001.wav ~ w045.wav）
-    //    若你的資料夾名稱不同，可直接修改下方陣列中的 id 與 dir
-    const FOLDERS = [
-      { id: "folder1", dir: "audio/folder1", count: 45 },
-      { id: "folder2", dir: "audio/folder2", count: 45 },
-      { id: "folder3", dir: "audio/folder3", count: 45 },
-      { id: "folder4", dir: "audio/folder4", count: 45 },
-      { id: "folder5", dir: "audio/folder5", count: 45 },
-      { id: "folder6", dir: "audio/folder6", count: 45 },
-      { id: "folder7", dir: "audio/folder7", count: 45 }
+    // 2. 五種情緒資料夾設定
+    const EMOTION_FOLDERS = [
+      { value: "1", label: "1. 平靜", name: "平靜", subDir: "平靜" },
+      { value: "2", label: "2. 開心", name: "開心", subDir: "開心" },
+      { value: "3", label: "3. 驚訝", name: "驚訝", subDir: "驚訝" },
+      { value: "4", label: "4. 憤怒", name: "憤怒", subDir: "憤怒" },
+      { value: "5", label: "5. 難過", name: "難過", subDir: "難過" }
     ];
 
-    // 3. 是否打亂所選資料夾內 45 個音檔的呈現順序
+    // 3. 7 個資料夾（勻、朱、陳、曾、蔡、鄭、黎），各含 5 種情緒子資料夾（每種 9 檔，共 45 檔）
+    //    「勻」已依截圖完整填入；若其他 6 個資料夾的字詞或編號不同，可直接修改對應陣列
+    const FOLDERS = [
+      {
+        id: "勻",
+        dir: "audio/勻",
+        filesByEmotion: {
+          "1": ["平靜八勻 (1).wav", "平靜八勻 (2).wav", "平靜八勻 (3).wav", "平靜逼勻 (1).wav", "平靜逼勻 (2).wav", "平靜逼勻 (3).wav", "平靜晡勻 (1).wav", "平靜晡勻 (2).wav", "平靜晡勻 (3).wav"],
+          "2": ["開心八勻 (1).wav", "開心八勻 (2).wav", "開心八勻 (3).wav", "開心逼勻 (1).wav", "開心逼勻 (2).wav", "開心逼勻 (3).wav", "開心晡勻 (1).wav", "開心晡勻 (2).wav", "開心晡勻 (3).wav"],
+          "3": ["驚訝八勻 (1).wav", "驚訝八勻 (2).wav", "驚訝八勻 (3).wav", "驚訝逼勻 (1).wav", "驚訝逼勻 (2).wav", "驚訝逼勻 (3).wav", "驚訝晡勻 (1).wav", "驚訝晡勻 (2).wav", "驚訝晡勻 (3).wav"],
+          "4": ["憤怒八勻 (1).wav", "憤怒八勻 (2).wav", "憤怒八勻 (3).wav", "憤怒逼勻 (1).wav", "憤怒逼勻 (2).wav", "憤怒逼勻 (3).wav", "憤怒晡勻 (1).wav", "憤怒晡勻 (2).wav", "憤怒晡勻 (3).wav"],
+          "5": ["難過八勻 (1).wav", "難過八勻 (2).wav", "難過八勻 (3).wav", "難過逼勻 (1).wav", "難過逼勻 (2).wav", "難過逼勻 (3).wav", "難過晡勻 (1).wav", "難過晡勻 (2).wav", "難過晡勻 (3).wav"]
+        }
+      },
+      {
+        id: "朱",
+        dir: "audio/朱",
+        filesByEmotion: {
+          "1": ["平靜八朱 (1).wav", "平靜八朱 (2).wav", "平靜八朱 (3).wav", "平靜逼朱 (1).wav", "平靜逼朱 (2).wav", "平靜逼朱 (3).wav", "平靜晡朱 (1).wav", "平靜晡朱 (2).wav", "平靜晡朱 (3).wav"],
+          "2": ["開心八朱 (1).wav", "開心八朱 (2).wav", "開心八朱 (3).wav", "開心逼朱 (1).wav", "開心逼朱 (2).wav", "開心逼朱 (3).wav", "開心晡朱 (1).wav", "開心晡朱 (2).wav", "開心晡朱 (3).wav"],
+          "3": ["驚訝八朱 (1).wav", "驚訝八朱 (2).wav", "驚訝八朱 (3).wav", "驚訝逼朱 (1).wav", "驚訝逼朱 (2).wav", "驚訝逼朱 (3).wav", "驚訝晡朱 (1).wav", "驚訝晡朱 (2).wav", "驚訝晡朱 (3).wav"],
+          "4": ["憤怒八朱 (1).wav", "憤怒八朱 (2).wav", "憤怒八朱 (3).wav", "憤怒逼朱 (1).wav", "憤怒逼朱 (2).wav", "憤怒逼朱 (3).wav", "憤怒晡朱 (1).wav", "憤怒晡朱 (2).wav", "憤怒晡朱 (3).wav"],
+          "5": ["難過八朱 (1).wav", "難過八朱 (2).wav", "難過八朱 (3).wav", "難過逼朱 (1).wav", "難過逼朱 (2).wav", "難過逼朱 (3).wav", "難過晡朱 (1).wav", "難過晡朱 (2).wav", "難過晡朱 (3).wav"]
+        }
+      },
+      {
+        id: "陳",
+        dir: "audio/陳",
+        filesByEmotion: {
+          "1": ["平靜八陳 (1).wav", "平靜八陳 (2).wav", "平靜八陳 (3).wav", "平靜逼陳 (1).wav", "平靜逼陳 (2).wav", "平靜逼陳 (3).wav", "平靜晡陳 (1).wav", "平靜晡陳 (2).wav", "平靜晡陳 (3).wav"],
+          "2": ["開心八陳 (1).wav", "開心八陳 (2).wav", "開心八陳 (3).wav", "開心逼陳 (1).wav", "開心逼陳 (2).wav", "開心逼陳 (3).wav", "開心晡陳 (1).wav", "開心晡陳 (2).wav", "開心晡陳 (3).wav"],
+          "3": ["驚訝八陳 (1).wav", "驚訝八陳 (2).wav", "驚訝八陳 (3).wav", "驚訝逼陳 (1).wav", "驚訝逼陳 (2).wav", "驚訝逼陳 (3).wav", "驚訝晡陳 (1).wav", "驚訝晡陳 (2).wav", "驚訝晡陳 (3).wav"],
+          "4": ["憤怒八陳 (1).wav", "憤怒八陳 (2).wav", "憤怒八陳 (3).wav", "憤怒逼陳 (1).wav", "憤怒逼陳 (2).wav", "憤怒逼陳 (3).wav", "憤怒晡陳 (1).wav", "憤怒晡陳 (2).wav", "憤怒晡陳 (3).wav"],
+          "5": ["難過八陳 (1).wav", "難過八陳 (2).wav", "難過八陳 (3).wav", "難過逼陳 (1).wav", "難過逼陳 (2).wav", "難過逼陳 (3).wav", "難過晡陳 (1).wav", "難過晡陳 (2).wav", "難過晡陳 (3).wav"]
+        }
+      },
+      {
+        id: "曾",
+        dir: "audio/曾",
+        filesByEmotion: {
+          "1": ["平靜八曾 (1).wav", "平靜八曾 (2).wav", "平靜八曾 (3).wav", "平靜逼曾 (1).wav", "平靜逼曾 (2).wav", "平靜逼曾 (3).wav", "平靜晡曾 (1).wav", "平靜晡曾 (2).wav", "平靜晡曾 (3).wav"],
+          "2": ["開心八曾 (1).wav", "開心八曾 (2).wav", "開心八曾 (3).wav", "開心逼曾 (1).wav", "開心逼曾 (2).wav", "開心逼曾 (3).wav", "開心晡曾 (1).wav", "開心晡曾 (2).wav", "開心晡曾 (3).wav"],
+          "3": ["驚訝八曾 (1).wav", "驚訝八曾 (2).wav", "驚訝八曾 (3).wav", "驚訝逼曾 (1).wav", "驚訝逼曾 (2).wav", "驚訝逼曾 (3).wav", "驚訝晡曾 (1).wav", "驚訝晡曾 (2).wav", "驚訝晡曾 (3).wav"],
+          "4": ["憤怒八曾 (1).wav", "憤怒八曾 (2).wav", "憤怒八曾 (3).wav", "憤怒逼曾 (1).wav", "憤怒逼曾 (2).wav", "憤怒逼曾 (3).wav", "憤怒晡曾 (1).wav", "憤怒晡曾 (2).wav", "憤怒晡曾 (3).wav"],
+          "5": ["難過八曾 (1).wav", "難過八曾 (2).wav", "難過八曾 (3).wav", "難過逼曾 (1).wav", "難過逼曾 (2).wav", "難過逼曾 (3).wav", "難過晡曾 (1).wav", "難過晡曾 (2).wav", "難過晡曾 (3).wav"]
+        }
+      },
+      {
+        id: "蔡",
+        dir: "audio/蔡",
+        filesByEmotion: {
+          "1": ["平靜八蔡 (1).wav", "平靜八蔡 (2).wav", "平靜八蔡 (3).wav", "平靜逼蔡 (1).wav", "平靜逼蔡 (2).wav", "平靜逼蔡 (3).wav", "平靜晡蔡 (1).wav", "平靜晡蔡 (2).wav", "平靜晡蔡 (3).wav"],
+          "2": ["開心八蔡 (1).wav", "開心八蔡 (2).wav", "開心八蔡 (3).wav", "開心逼蔡 (1).wav", "開心逼蔡 (2).wav", "開心逼蔡 (3).wav", "開心晡蔡 (1).wav", "開心晡蔡 (2).wav", "開心晡蔡 (3).wav"],
+          "3": ["驚訝八蔡 (1).wav", "驚訝八蔡 (2).wav", "驚訝八蔡 (3).wav", "驚訝逼蔡 (1).wav", "驚訝逼蔡 (2).wav", "驚訝逼蔡 (3).wav", "驚訝晡蔡 (1).wav", "驚訝晡蔡 (2).wav", "驚訝晡蔡 (3).wav"],
+          "4": ["憤怒八蔡 (1).wav", "憤怒八蔡 (2).wav", "憤怒八蔡 (3).wav", "憤怒逼蔡 (1).wav", "憤怒逼蔡 (2).wav", "憤怒逼蔡 (3).wav", "憤怒晡蔡 (1).wav", "憤怒晡蔡 (2).wav", "憤怒晡蔡 (3).wav"],
+          "5": ["難過八蔡 (1).wav", "難過八蔡 (2).wav", "難過八蔡 (3).wav", "難過逼蔡 (1).wav", "難過逼蔡 (2).wav", "難過逼蔡 (3).wav", "難過晡蔡 (1).wav", "難過晡蔡 (2).wav", "難過晡蔡 (3).wav"]
+        }
+      },
+      {
+        id: "鄭",
+        dir: "audio/鄭",
+        filesByEmotion: {
+          "1": ["平靜八鄭 (1).wav", "平靜八鄭 (2).wav", "平靜八鄭 (3).wav", "平靜逼鄭 (1).wav", "平靜逼鄭 (2).wav", "平靜逼鄭 (3).wav", "平靜晡鄭 (1).wav", "平靜晡鄭 (2).wav", "平靜晡鄭 (3).wav"],
+          "2": ["開心八鄭 (1).wav", "開心八鄭 (2).wav", "開心八鄭 (3).wav", "開心逼鄭 (1).wav", "開心逼鄭 (2).wav", "開心逼鄭 (3).wav", "開心晡鄭 (1).wav", "開心晡鄭 (2).wav", "開心晡鄭 (3).wav"],
+          "3": ["驚訝八鄭 (1).wav", "驚訝八鄭 (2).wav", "驚訝八鄭 (3).wav", "驚訝逼鄭 (1).wav", "驚訝逼鄭 (2).wav", "驚訝逼鄭 (3).wav", "驚訝晡鄭 (1).wav", "驚訝晡鄭 (2).wav", "驚訝晡鄭 (3).wav"],
+          "4": ["憤怒八鄭 (1).wav", "憤怒八鄭 (2).wav", "憤怒八鄭 (3).wav", "憤怒逼鄭 (1).wav", "憤怒逼鄭 (2).wav", "憤怒逼鄭 (3).wav", "憤怒晡鄭 (1).wav", "憤怒晡鄭 (2).wav", "憤怒晡鄭 (3).wav"],
+          "5": ["難過八鄭 (1).wav", "難過八鄭 (2).wav", "難過八鄭 (3).wav", "難過逼鄭 (1).wav", "難過逼鄭 (2).wav", "難過逼鄭 (3).wav", "難過晡鄭 (1).wav", "難過晡鄭 (2).wav", "難過晡鄭 (3).wav"]
+        }
+      },
+      {
+        id: "黎",
+        dir: "audio/黎",
+        filesByEmotion: {
+          "1": ["平靜八黎 (1).wav", "平靜八黎 (2).wav", "平靜八黎 (3).wav", "平靜逼黎 (1).wav", "平靜逼黎 (2).wav", "平靜逼黎 (3).wav", "平靜晡黎 (1).wav", "平靜晡黎 (2).wav", "平靜晡黎 (3).wav"],
+          "2": ["開心八黎 (1).wav", "開心八黎 (2).wav", "開心八黎 (3).wav", "開心逼黎 (1).wav", "開心逼黎 (2).wav", "開心逼黎 (3).wav", "開心晡黎 (1).wav", "開心晡黎 (2).wav", "開心晡黎 (3).wav"],
+          "3": ["驚訝八黎 (1).wav", "驚訝八黎 (2).wav", "驚訝八黎 (3).wav", "驚訝逼黎 (1).wav", "驚訝逼黎 (2).wav", "驚訝逼黎 (3).wav", "驚訝晡黎 (1).wav", "驚訝晡黎 (2).wav", "驚訝晡黎 (3).wav"],
+          "4": ["憤怒八黎 (1).wav", "憤怒八黎 (2).wav", "憤怒八黎 (3).wav", "憤怒逼黎 (1).wav", "憤怒逼黎 (2).wav", "憤怒逼黎 (3).wav", "憤怒晡黎 (1).wav", "憤怒晡黎 (2).wav", "憤怒晡黎 (3).wav"],
+          "5": ["難過八黎 (1).wav", "難過八黎 (2).wav", "難過八黎 (3).wav", "難過逼黎 (1).wav", "難過逼黎 (2).wav", "難過逼黎 (3).wav", "難過晡黎 (1).wav", "難過晡黎 (2).wav", "難過晡黎 (3).wav"]
+        }
+      }
+    ];
+
+    // 4. 是否打亂 45 題的呈現順序
     const RANDOMIZE_STIMULI = true;
 
-    // 4. 每題最多可播放次數
+    // 5. 每題最多可播放次數
     const MAX_PLAYS = 2;
 
-    // 5. 每頁顯示題數（預設 45 題共 1 頁；若想分成多頁可改為例如 15 或 20）
+    // 6. 每頁顯示題數
     const ITEMS_PER_PAGE = 45;
-
-    // 6. 第一題情緒選項
-    const EMOTION_OPTIONS = [
-      { value: "1", label: "1. 平靜" },
-      { value: "2", label: "2. 開心" },
-      { value: "3", label: "3. 驚訝" },
-      { value: "4", label: "4. 憤怒" },
-      { value: "5", label: "5. 難過" }
-    ];
 
     // =========================================================================
     // 【程式邏輯區】
@@ -524,18 +594,25 @@
     }
 
     function buildStimuliForFolder(folderObj) {
-      return Array.from({ length: folderObj.count }, (_, idx) => {
-        const num = String(idx + 1).padStart(3, "0");
-        return {
-          id: `${folderObj.id}_w${num}`,
-          file: `${folderObj.dir}/w${num}.wav`
-        };
+      const list = [];
+
+      EMOTION_FOLDERS.forEach((emo) => {
+        const files = (folderObj.filesByEmotion && folderObj.filesByEmotion[emo.value]) || [];
+        files.forEach((fileName, idx) => {
+          const cleanName = fileName.replace(/\.[^/.]+$/, "");
+          list.push({
+            id: `${folderObj.id}_${emo.subDir}_${cleanName || `item${idx + 1}`}`,
+            file: `${folderObj.dir}/${emo.subDir}/${fileName}`,
+            correctEmotionCode: emo.value,
+            correctEmotionLabel: emo.label
+          });
+        });
       });
+
+      return list;
     }
 
-    // 透過 Google Apps Script 取得目前各資料夾被評分次數，挑出最少被評分的資料夾（同次數者隨機挑）
     async function selectBalancedFolder() {
-      // 允許網址帶 ?folder=folder1 方便研究人員手動指定測試
       const urlParams = new URLSearchParams(window.location.search);
       const forcedId = urlParams.get("folder");
       if (forcedId) {
@@ -566,7 +643,6 @@
       }
     }
 
-    // 網頁載入時即預先分配資料夾，確保每位受測者打開即鎖定 1 份資料夾
     (async function initAssignment() {
       const statusEl = document.getElementById("assignment-status");
       assignedFolder = await selectBalancedFolder();
@@ -575,7 +651,6 @@
       }
     })();
 
-    // 開始測驗（從指導語頁進入測驗頁）
     document.getElementById("start-btn").addEventListener("click", async () => {
       const ageVal = document.getElementById("participant-age").value.trim();
       const genderRadio = document.querySelector('input[name="participant-gender"]:checked');
@@ -603,6 +678,8 @@
           trialOrder: index + 1,
           stimulusId: item.id,
           file: item.file,
+          correctEmotionCode: item.correctEmotionCode,
+          correctEmotionLabel: item.correctEmotionLabel,
           emotion: "",
           rating: "",
           ratingTouched: false,
@@ -653,7 +730,6 @@
       }
     }
 
-    // 渲染指定分頁
     function renderPage(pageIndex) {
       stopCurrentAudio();
       currentPage = pageIndex;
@@ -680,7 +756,7 @@
         card.className = "question-card";
         card.id = `card-${item.id}`;
 
-        const radiosHtml = EMOTION_OPTIONS.map((opt) => {
+        const radiosHtml = EMOTION_FOLDERS.map((opt) => {
           const checked = state.emotion === opt.value ? "checked" : "";
           const inputId = `emo-${item.id}-${opt.value}`;
           return `
@@ -836,7 +912,6 @@
       document.getElementById("progress-fill").style.width = `${pct}%`;
     }
 
-    // 下一頁 / 提交按鈕
     document.getElementById("next-page-btn").addEventListener("click", () => {
       const startIdx = currentPage * ITEMS_PER_PAGE;
       const endIdx = Math.min(startIdx + ITEMS_PER_PAGE, orderedStimuli.length);
@@ -865,7 +940,6 @@
       }
     });
 
-    // 傳送資料到 Google 試算表
     async function submitAllData() {
       stopCurrentAudio();
       document.getElementById("quiz-page").classList.add("hidden");
@@ -876,7 +950,9 @@
       const folderId = assignedFolder ? assignedFolder.id : "";
       const rows = orderedStimuli.map((item) => {
         const r = responses[item.id];
-        const emoObj = EMOTION_OPTIONS.find((o) => o.value === r.emotion);
+        const emoObj = EMOTION_FOLDERS.find((o) => o.value === r.emotion);
+        const isCorrect = r.emotion === r.correctEmotionCode ? 1 : 0;
+        const validRating = isCorrect === 1 ? Number(r.rating) : "";
         return {
           timestamp,
           age: participantAge,
@@ -884,9 +960,13 @@
           folderId,
           trialOrder: r.trialOrder,
           stimulusId: r.stimulusId,
+          correctEmotionCode: r.correctEmotionCode,
+          correctEmotionLabel: r.correctEmotionLabel,
           emotionCode: r.emotion,
           emotionLabel: emoObj ? emoObj.label : "",
-          rating: r.rating,
+          isCorrect,
+          rawRating: Number(r.rating),
+          validRating,
           playCount: r.playCount
         };
       });
@@ -914,7 +994,6 @@
       }
     }
 
-    // 備用 CSV 下載功能
     document.getElementById("download-csv-btn").addEventListener("click", () => {
       const headers = [
         "timestamp",
@@ -923,9 +1002,13 @@
         "folderId",
         "trialOrder",
         "stimulusId",
+        "correctEmotionCode",
+        "correctEmotionLabel",
         "emotionCode",
         "emotionLabel",
-        "rating",
+        "isCorrect",
+        "rawRating",
+        "validRating",
         "playCount"
       ];
       const timestamp = new Date().toISOString();
@@ -934,7 +1017,9 @@
 
       orderedStimuli.forEach((item) => {
         const r = responses[item.id];
-        const emoObj = EMOTION_OPTIONS.find((o) => o.value === r.emotion);
+        const emoObj = EMOTION_FOLDERS.find((o) => o.value === r.emotion);
+        const isCorrect = r.emotion === r.correctEmotionCode ? 1 : 0;
+        const validRating = isCorrect === 1 ? r.rating : "";
         const row = [
           timestamp,
           participantAge,
@@ -942,9 +1027,13 @@
           folderId,
           r.trialOrder,
           r.stimulusId,
+          r.correctEmotionCode,
+          `"${r.correctEmotionLabel}"`,
           r.emotion,
           `"${emoObj ? emoObj.label : ""}"`,
+          isCorrect,
           r.rating,
+          validRating,
           r.playCount
         ];
         lines.push(row.join(","));

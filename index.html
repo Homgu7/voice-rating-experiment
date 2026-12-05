@@ -390,7 +390,6 @@
    (1) 判斷情緒為下列何者？（1.平靜、2.開心、3.驚訝、4.憤怒、5.難過）
    (2) 請問聲音與情緒的吻合度？（請拖動拉桿給分，1 分代表最不吻合，5 分代表最吻合）
 5. 完成所有題目後，請點擊頁面底部的按鈕送出作答。
-        
       </div>
 
       <p class="status-note" id="assignment-status">正在分配本次測驗題組...</p>
@@ -469,7 +468,7 @@
     // =========================================================================
 
     // 1. 貼上你的 Google Apps Script 網頁應用程式網址
-    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwNd3hPPKLY3Monu8RcNOhpBrvuK_qwCa6KYXjxEjQd-QSqkd-fpJ9idRpu5HySO6fahA/exec";
+    const GOOGLE_SCRIPT_URL = "";
 
     // 2. 五種情緒資料夾設定
     const EMOTION_FOLDERS = [
@@ -571,6 +570,9 @@
     // 6. 每頁顯示題數
     const ITEMS_PER_PAGE = 45;
 
+    // 7. 音量放大倍率（1 = 原音量，2 = 2倍，2.5 = 2.5倍；若超過 4～5 倍可能破音）
+    const GAIN_MULTIPLIER = 2.5;
+
     // =========================================================================
     // 【程式邏輯區】
     // =========================================================================
@@ -582,6 +584,38 @@
     let orderedStimuli = [];
     let currentAudio = null;
     let currentPlayingId = null;
+    let audioCtx = null;
+    let gainNode = null;
+    let mediaSourceNode = null;
+
+    function applyAudioGain(audioEl) {
+      if (!audioEl || GAIN_MULTIPLIER === 1) return;
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) {
+          audioCtx = new AudioContextClass();
+          gainNode = audioCtx.createGain();
+          gainNode.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        gainNode.gain.value = Number(GAIN_MULTIPLIER) || 1;
+
+        if (!mediaSourceNode) {
+          mediaSourceNode = audioCtx.createMediaElementSource(audioEl);
+          mediaSourceNode.connect(gainNode);
+        } else {
+          // Disconnect previous source if any and connect current audio element
+          try { mediaSourceNode.disconnect(); } catch (e) {}
+          mediaSourceNode = audioCtx.createMediaElementSource(audioEl);
+          mediaSourceNode.connect(gainNode);
+        }
+      } catch (err) {
+        // Fallback silently to standard Audio playback if Web Audio API fails
+      }
+    }
     const responses = {};
 
     function shuffleArray(arr) {
@@ -841,6 +875,7 @@
 
           const audio = new Audio(item.file);
           currentAudio = audio;
+          applyAudioGain(audio);
           currentPlayingId = item.id;
           updatePlayButtonUI(item.id, true);
 
